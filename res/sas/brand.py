@@ -60,6 +60,16 @@ def main():
     sub(cfg, r'APP_NAME: RwLock<String> = RwLock::new\("RustDesk"\.to_owned\(\)\)',
         f'APP_NAME: RwLock<String> = RwLock::new("{app}".to_owned())')
 
+    # Without these the client falls back to RustDesk's own account server
+    # (admin.rustdesk.com) for login, address book and heartbeats.
+    api = os.environ.get("API_SERVER", "").strip() or f"https://{server}"
+    if not re.fullmatch(r"https?://[A-Za-z0-9.\-]+(:\d+)?", api):
+        die("API_SERVER must look like https://host")
+    sub(cfg, r'PROD_RENDEZVOUS_SERVER: RwLock<String> = RwLock::new\("".to_owned\(\)\)',
+        f'PROD_RENDEZVOUS_SERVER: RwLock<String> = RwLock::new("{rs_str(server)}".to_owned())')
+    sub("src/common.rs", r'\n    "https://admin\.rustdesk\.com"\.to_owned\(\)\n\}',
+        f'\n    "{api}".to_owned()\n}}')
+
     # Windows runner: default window/app name and file properties.
     sub("flutter/windows/runner/main.cpp", r'std::wstring app_name = L"RustDesk";',
         f'std::wstring app_name = L"{app}";')

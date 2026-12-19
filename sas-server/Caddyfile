@@ -1,0 +1,4 @@
+{$SAS_HOST} {
+	encode gzip
+	reverse_proxy api:21114
+}

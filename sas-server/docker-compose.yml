@@ -1,0 +1,40 @@
+# SAS Remote accounts server: sign-in, address books, device list and web admin.
+# Runs next to the existing hbbs/hbbr containers. Caddy adds HTTPS on port 443.
+services:
+  api:
+    image: lejianwen/rustdesk-api:latest
+    container_name: sas-accounts
+    restart: unless-stopped
+    environment:
+      - TZ=UTC
+      - RUSTDESK_API_LANG=en
+      - RUSTDESK_API_APP_REGISTER=true
+      - RUSTDESK_API_APP_WEB_CLIENT=0
+      - RUSTDESK_API_APP_SHOW_SWAGGER=0
+      - RUSTDESK_API_APP_BAN_THRESHOLD=10
+      - RUSTDESK_API_RUSTDESK_PERSONAL=1
+      - RUSTDESK_API_ADMIN_TITLE=SAS Remote Admin
+      - RUSTDESK_API_GIN_TRUST_PROXY=172.16.0.0/12
+      - RUSTDESK_API_RUSTDESK_ID_SERVER=${SAS_HOST}:21116
+      - RUSTDESK_API_RUSTDESK_RELAY_SERVER=${SAS_HOST}:21117
+      - RUSTDESK_API_RUSTDESK_API_SERVER=https://${SAS_HOST}
+      - RUSTDESK_API_RUSTDESK_KEY=${SAS_KEY}
+    volumes:
+      - ./data:/app/data
+    expose:
+      - "21114"
+
+  caddy:
+    image: caddy:2
+    container_name: sas-caddy
+    restart: unless-stopped
+    environment:
+      - SAS_HOST=${SAS_HOST}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy-data:/data
+    depends_on:
+      - api
