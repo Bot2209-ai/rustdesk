@@ -87,6 +87,25 @@ def main():
             shutil.copyfile(SAS / src, ROOT / d)
             print(f"copied {src} -> {d}")
 
+    # Android: app name, install id, launcher and notification icons.
+    android_id = os.environ.get("ANDROID_APP_ID", "").strip() or "com.sasitservices.sasremote"
+    if not re.fullmatch(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+", android_id):
+        die("ANDROID_APP_ID must look like com.example.app")
+    sub("flutter/android/app/build.gradle", r'applicationId "com\.carriez\.flutter_hbb"',
+        f'applicationId "{android_id}"')
+    man = "flutter/android/app/src/main/AndroidManifest.xml"
+    sub(man, r'android:label="RustDesk"', f'android:label="{display}"')
+    sub(man, r'android:label="RustDesk Input"', f'android:label="{display} Input"')
+    sub("flutter/android/app/src/main/res/values/strings.xml", r"RustDesk", display, count=0)
+    sub("flutter/android/app/src/main/res/values/ic_launcher_background.xml",
+        r'<color name="ic_launcher_background">#[0-9a-fA-F]+</color>',
+        '<color name="ic_launcher_background">#111111</color>')
+    res = ROOT / "flutter/android/app/src/main/res"
+    for d in (SAS / "android").iterdir():
+        for f in d.iterdir():
+            shutil.copyfile(f, res / d.name / f.name)
+    print("copied Android icons")
+
     print(f"Branding applied: app={app}, server={server}")
 
 
