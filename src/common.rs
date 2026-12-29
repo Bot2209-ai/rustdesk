@@ -1303,6 +1303,11 @@ fn get_api_server_(api: String, custom: String) -> String {
     if !api.is_empty() {
         return api.to_owned();
     }
+    // Branded builds: our accounts server has its own address, not the ID server's port - 2.
+    let ours = crate::hbbs_http::unattended::accounts_server(&custom, &Config::get_option("key"));
+    if !ours.is_empty() {
+        return ours.to_owned();
+    }
     let s0 = get_custom_rendezvous_server(custom);
     if !s0.is_empty() {
         let s = crate::increase_port(&s0, -2);

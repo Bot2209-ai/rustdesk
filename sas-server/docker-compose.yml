@@ -17,17 +17,17 @@ services:
     ports:
       - "127.0.0.1:21114:21114"
 
-  # Adds HTTPS. Only started when nothing else on the server uses port 443.
+  # HTTPS on port 8050, with a free certificate that renews itself. Port 80 is only for
+  # the certificate check; setup.sh sets ACME_BIND when another program owns port 80.
   caddy:
     image: caddy:2
     container_name: sas-caddy
-    profiles: ["caddy"]
     restart: unless-stopped
     environment:
       - SAS_HOST=${SAS_HOST}
     ports:
-      - "80:80"
-      - "443:443"
+      - "8050:8050"
+      - "${ACME_BIND:-80}:80"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./caddy-data:/data

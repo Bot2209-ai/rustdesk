@@ -4,7 +4,7 @@ Sign-in, plans, device limits, address books, session history, central settings 
 
 ## Install or update
 
-Point the hostname at the server, open TCP ports 80 and 443, then run:
+The web console and the app use `https://<host>:8050`. Point the hostname at the server and open TCP port 8050 in the cloud firewall, then run the commands below. Port 80 must be reachable too, because the certificate authority always checks there. Another program may keep using it.
 
 ```bash
 mkdir -p ~/sas-accounts && cd ~/sas-accounts
@@ -12,7 +12,7 @@ curl -fsSL https://github.com/Bot2209-ai/rustdesk/archive/refs/heads/master.tar.
 bash setup.sh remote.example.com you@example.com
 ```
 
-The script prints the first admin password. If nginx already runs on the server (ERPNext uses it), the script adds a separate entry for this hostname and does not change the others.
+The script gets a free certificate that renews itself, and prints the first admin password. Port 443 is not used. If nginx already runs on port 80 (ERPNext uses it), the script adds a small entry for this hostname that passes on the certificate check, and does not change the others. If a different program has port 80, the script says what to pass on.
 
 It replaces the earlier `rustdesk-api` container. That one's data stays in `data/` and is not imported.
 
@@ -35,7 +35,7 @@ The app allows a permanent password only on a computer that is on an account and
 
 1. Give each price a lookup key: `pro_...`, `team_...`, `msp_...`, and `msp_extra_...` for extra MSP technicians.
 2. Create a payment link per plan. Put the links in `.env` as `PAY_LINK_PRO`, `PAY_LINK_TEAM`, `PAY_LINK_MSP`, and the customer portal login link as `STRIPE_PORTAL`.
-3. Add a webhook to `https://<host>/stripe/webhook` for `checkout.session.completed` and `customer.subscription.created`, `.updated`, `.deleted`. Put its secret in `.env` as `STRIPE_WEBHOOK_SECRET`.
+3. Add a webhook to `https://<host>:8050/stripe/webhook` for `checkout.session.completed` and `customer.subscription.created`, `.updated`, `.deleted`. Put its secret in `.env` as `STRIPE_WEBHOOK_SECRET`.
 4. Run `setup.sh` again.
 
 Send customers to the web console to pay. It adds their account to the payment link. Payments made elsewhere appear under Customers, where you can link them by email.

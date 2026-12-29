@@ -1,4 +1,16 @@
-{$SAS_HOST} {
+{
+	servers {
+		protocols h1 h2
+	}
+}
+
+{$SAS_HOST}:8050 {
+	# The other kind of check needs port 443, which belongs to other software.
+	tls {
+		issuer acme {
+			disable_tlsalpn_challenge
+		}
+	}
 	encode gzip
 	reverse_proxy api:21114
 }
