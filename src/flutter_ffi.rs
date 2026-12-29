@@ -2810,6 +2810,12 @@ pub fn main_get_common(key: String) -> String {
         return ui_interface::is_permanent_password_set().to_string();
     } else if key == "local-permanent-password-set" {
         return ui_interface::is_local_permanent_password_set().to_string();
+    } else if key == "unattended-accounts-server" {
+        return crate::hbbs_http::unattended::accounts_server(
+            &ui_interface::get_option("custom-rendezvous-server"),
+            &ui_interface::get_option("key"),
+        )
+        .to_owned();
     } else {
         if key.starts_with("download-data-") {
             let id = key.replace("download-data-", "");

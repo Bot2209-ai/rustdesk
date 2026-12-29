@@ -1,0 +1,5 @@
+accounts-data/
+accounts/data/
+caddy-data/
+data/
+.env

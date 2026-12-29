@@ -70,6 +70,10 @@ def main():
     sub("src/common.rs", r'\n    "https://admin\.rustdesk\.com"\.to_owned\(\)\n\}',
         f'\n    "{api}".to_owned()\n}}')
 
+    # Turns on the plan limits for unattended access.
+    sub("src/hbbs_http/unattended.rs", r'const ACCOUNTS_SERVER: &str = "";',
+        f'const ACCOUNTS_SERVER: &str = "{api}";')
+
     # Windows runner: default window/app name and file properties.
     sub("flutter/windows/runner/main.cpp", r'std::wstring app_name = L"RustDesk";',
         f'std::wstring app_name = L"{app}";')

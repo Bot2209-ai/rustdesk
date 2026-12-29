@@ -1,0 +1,10 @@
+{
+  "name": "sas-accounts",
+  "version": "1.0.0",
+  "description": "SAS Remote accounts server: plans, device limits, address books, audit log and web console",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": { "start": "node server.js", "test": "node --test test/*.test.js" }
+}

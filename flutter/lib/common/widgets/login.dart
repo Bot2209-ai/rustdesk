@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common/hbbs/hbbs.dart';
+import 'package:flutter_hbb/common/unattended_access.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/user_model.dart';
 import 'package:get/get.dart';
@@ -721,6 +722,7 @@ Future<bool?> _openLoginDialogOnce() async {
 }
 
 Future<bool?> _openLoginDialog() async {
+  final accountsServer = await unattendedAccountsServer();
   final hideAccountPasswordLogin =
       bind.mainGetBuildinOption(key: kOptionHideAccountPasswordLogin) == 'Y';
   var username =
@@ -1000,6 +1002,12 @@ Future<bool?> _openLoginDialog() async {
               curOP: curOP,
               onLogin: onLogin,
               userFocusNode: userFocusNode,
+            ),
+          if (accountsServer.isNotEmpty)
+            TextButton(
+              onPressed: () => launchUrl(Uri.parse('$accountsServer/#signup'),
+                  mode: LaunchMode.externalApplication),
+              child: Text(translate('Create a free account')),
             ),
           thirdAuthWidget(),
         ],
