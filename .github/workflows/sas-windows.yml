@@ -5,6 +5,11 @@ name: SAS Remote Windows build
 
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Replace the download on the website. Untick for a test build (release tag sas-test)."
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -44,7 +49,7 @@ env:
   FLUTTER_RISCV64_ENGINE_SHA256: "a305a700a3edc91511beae6d8e7f48b7bde43ae36dcfc43aadf302ea8b1b7b18"
   # for arm64 linux because official Dart SDK does not work
   FLUTTER_ELINUX_VERSION: "3.16.9"
-  TAG_NAME: "sas-nightly"
+  TAG_NAME: ${{ inputs.publish && 'sas-nightly' || 'sas-test' }}
   VCPKG_BINARY_SOURCES: "clear;x-gha,readwrite"
   # vcpkg version: 2026.07.29
   # If we change the `VCPKG COMMIT_ID`, please remember:

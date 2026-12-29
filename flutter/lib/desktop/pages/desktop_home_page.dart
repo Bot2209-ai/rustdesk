@@ -6,6 +6,7 @@ import 'package:auto_size_text/auto_size_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
+import 'package:flutter_hbb/common/unattended_access.dart';
 import 'package:flutter_hbb/common/widgets/animated_rotation_widget.dart';
 import 'package:flutter_hbb/common/widgets/custom_password.dart';
 import 'package:flutter_hbb/consts.dart';
@@ -962,10 +963,22 @@ void setPasswordDialog({VoidCallback? notEmptyCallback}) async {
         });
         return;
       }
+      if (pass.isNotEmpty) {
+        setState(() => canSubmit = false);
+        final error = await claimUnattendedAccess();
+        if (error != null) {
+          setState(() {
+            errMsg0 = error;
+            updateCanSubmit();
+          });
+          return;
+        }
+      }
       final ok = await bind.mainSetPermanentPasswordWithResult(password: pass);
       if (!ok) {
         setState(() {
           errMsg0 = '${translate('Prompt')}: ${translate("Failed")}';
+          updateCanSubmit();
         });
         return;
       }
@@ -998,6 +1011,7 @@ void setPasswordDialog({VoidCallback? notEmptyCallback}) async {
                     obscureText: true,
                     decoration: InputDecoration(
                         labelText: translate('Password'),
+                        errorMaxLines: 4,
                         errorText: errMsg0.isNotEmpty ? errMsg0 : null),
                     controller: p0,
                     autofocus: true,

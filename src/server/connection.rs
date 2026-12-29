@@ -484,6 +484,8 @@ pub struct Connection<'a> {
     tx_post_seq: mpsc::UnboundedSender<(String, Value)>,
     conn_audit_primary_auth: ConnAuditPrimaryAuth,
     conn_audit_two_factor: ConnAuditTwoFactor,
+    // The permanent password was right, but this computer isn't on a plan.
+    unattended_blocked: bool,
     // Tracks read job IDs delegated to CM process.
     // When a read job is delegated to CM (via FS::ReadFile), the job id is added here.
     // Used to filter stale responses (FileBlockFromCM, FileReadDone, etc.) for
@@ -721,6 +723,7 @@ impl Connection<'_> {
             terminal_generic_service: None,
             conn_audit_primary_auth: ConnAuditPrimaryAuth::None,
             conn_audit_two_factor: ConnAuditTwoFactor::None,
+            unattended_blocked: false,
         };
         let addr = hbb_common::try_into_v4(addr);
         if !conn.on_open(addr).await {
@@ -2810,6 +2813,10 @@ impl Connection<'_> {
                 if local_permanent_password_storage_is_usable_for_auth(&local_storage, &local_salt)
                     && self.validate_password_storage(&local_storage)
                 {
+                    if !crate::hbbs_http::unattended::is_allowed() {
+                        self.unattended_blocked = true;
+                        return false;
+                    }
                     self.set_conn_audit_primary_auth(ConnAuditPrimaryAuth::PermanentPassword);
                     print_fallback();
                     return true;
@@ -2819,6 +2826,10 @@ impl Connection<'_> {
                 if preset_permanent_password_storage_is_usable_for_auth(&hard, &salt)
                     && self.validate_preset_password_storage(&hard, &salt)
                 {
+                    if !crate::hbbs_http::unattended::is_allowed() {
+                        self.unattended_blocked = true;
+                        return false;
+                    }
                     self.set_conn_audit_primary_auth(ConnAuditPrimaryAuth::PermanentPassword);
                     print_fallback();
                     return true;
@@ -3242,7 +3253,20 @@ impl Connection<'_> {
                 if !res {
                     return true;
                 }
-                if !self.validate_password(allow_logon_screen_password) {
+                let mut valid = self.validate_password(allow_logon_screen_password);
+                if std::mem::take(&mut self.unattended_blocked) {
+                    // It may have been added to a plan since the last check.
+                    valid = crate::hbbs_http::unattended::refresh().await
+                        && self.validate_password(allow_logon_screen_password);
+                    if !valid {
+                        self.send_login_error_before_close(
+                            crate::hbbs_http::unattended::LOGIN_MSG_NOT_ON_PLAN,
+                        )
+                        .await;
+                        return false;
+                    }
+                }
+                if !valid {
                     self.update_failure_with_scope(failure, false, 0, FailureScope::Default);
                     self.check_update_temporary_password(false);
                     self.send_login_error(crate::client::LOGIN_MSG_PASSWORD_WRONG)
